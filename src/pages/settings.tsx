@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Camera, Link as LinkIcon, Save, User } from "lucide-react";
+import { Camera, Link as LinkIcon, Save, Settings as SettingsIcon, User } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useLocation } from "wouter";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -13,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { createClient } from "@/utils/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { ensurePushSubscription } from "@/pwa/push";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -53,12 +55,15 @@ function initialsFromName(name: string) {
 export default function Settings() {
   const { toast } = useToast();
   const { user } = useAuth();
+  const [, setLocation] = useLocation();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
+  const [enablingNotifications, setEnablingNotifications] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   const form = useForm<ProfileForm>({
     resolver: zodResolver(profileSchema),
@@ -189,12 +194,59 @@ export default function Settings() {
     }
   }
 
+  async function onEnableNotifications() {
+    setEnablingNotifications(true);
+    try {
+      const result = await ensurePushSubscription();
+      if (!result.ok) {
+        const message =
+          result.reason === "unsupported"
+            ? "This device/browser doesn’t support push notifications."
+            : result.reason === "denied"
+              ? "Notification permission was denied."
+              : result.error instanceof Error
+                ? result.error.message
+                : "Couldn’t enable notifications.";
+
+        toast({ title: "Notifications not enabled", description: message, variant: "destructive" });
+        return;
+      }
+
+      toast({
+        title: "Notifications enabled",
+        description: "You’re subscribed and can receive push notifications.",
+      });
+    } finally {
+      setEnablingNotifications(false);
+    }
+  }
+
+  async function onSignOut() {
+    setSigningOut(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      toast({ title: "Signed out" });
+      setLocation("/login");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error("Sign out error:", err);
+      toast({ title: "Couldn’t sign out", description: message, variant: "destructive" });
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   const currentName = form.watch("name") || "User";
 
   return (
     <motion.div className="space-y-8" variants={containerVariants} initial="hidden" animate="visible">
       <motion.div variants={itemVariants}>
-        <h1 className="text-3xl font-serif font-semibold text-white tracking-tight">Settings</h1>
+        <h1 className="text-3xl font-serif font-semibold text-white tracking-tight flex items-center gap-3">
+          <SettingsIcon className="w-8 h-8 text-primary shrink-0" aria-hidden />
+          Settings
+        </h1>
         <p className="text-white/60 mt-1">Manage your profile details.</p>
       </motion.div>
 
@@ -335,6 +387,54 @@ export default function Settings() {
                 </Button>
               </div>
             </form>
+          </CardContent>
+        </Card>
+      </motion.div>
+
+      <motion.div variants={itemVariants}>
+        <Card className="bg-card border-border/50 shadow-sm overflow-hidden">
+          <div className="h-2 bg-primary/60 w-full" />
+          <CardHeader className="pb-4">
+            <CardTitle className="text-base text-card-foreground">Notifications</CardTitle>
+            <CardDescription className="text-card-foreground/50 text-sm">
+              Enable push notifications for reminders and updates.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="text-sm text-card-foreground/70">
+              If you’re on iPhone, install the app to your home screen first.
+            </div>
+            <Button
+              type="button"
+              onClick={onEnableNotifications}
+              disabled={enablingNotifications}
+              data-testid="btn-enable-notifications"
+            >
+              {enablingNotifications ? "Enabling…" : "Enable notifications"}
+            </Button>
+          </CardContent>
+        </Card>
+      </motion.div>
+
+      <motion.div variants={itemVariants}>
+        <Card className="bg-card border-border/50 shadow-sm overflow-hidden">
+          <div className="h-2 bg-destructive/70 w-full" />
+          <CardHeader className="pb-4">
+            <CardTitle className="text-base text-card-foreground">Account</CardTitle>
+            <CardDescription className="text-card-foreground/50 text-sm">
+              Sign out of this device.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex items-center justify-end">
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={onSignOut}
+              disabled={signingOut}
+              data-testid="btn-sign-out"
+            >
+              {signingOut ? "Signing out…" : "Sign out"}
+            </Button>
           </CardContent>
         </Card>
       </motion.div>

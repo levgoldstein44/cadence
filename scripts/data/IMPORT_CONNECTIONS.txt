@@ -1,0 +1,24 @@
+Bulk-import coffee chats into Supabase (public.connections)
+============================================================
+
+1) Export your sheet as tab-separated text with columns:
+     Date    Name    Notes
+   (real TAB characters between columns)
+
+2) Save as:
+     scripts/data/coffee-chats-paste.tsv
+
+3) Copy your Supabase Auth user id:
+     Dashboard → Authentication → Users → UUID
+
+4) Generate SQL:
+     node scripts/coffee-chats-to-sql.mjs YOUR-UUID-HERE scripts/data/coffee-chats-paste.tsv > scripts/data/connections-insert.sql
+
+5) Supabase → SQL Editor → paste connections-insert.sql → Run
+
+Notes:
+- relationship_type is inferred (colleague / peer / mentor / advisor / advisee).
+- cadence is quarterly by default; bi-annual if notes say someone left the firm.
+- Each row gets a stable UUID so re-running skips duplicates (ON CONFLICT DO NOTHING).
+
+If your table uses different column names or no PK on id, adjust the generated SQL.

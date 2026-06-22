@@ -1,5 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
+import { Settings as SettingsIcon } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const containerVariants = {
@@ -16,7 +17,10 @@ export default function MockSettings() {
   return (
     <motion.div className="space-y-8" variants={containerVariants} initial="hidden" animate="visible">
       <motion.div variants={itemVariants}>
-        <h1 className="text-3xl font-serif font-semibold text-white tracking-tight">Settings</h1>
+        <h1 className="text-3xl font-serif font-semibold text-white tracking-tight flex items-center gap-3">
+          <SettingsIcon className="w-8 h-8 text-primary shrink-0" aria-hidden />
+          Settings
+        </h1>
         <p className="text-white/60 mt-1">Mock demo — profile is disabled.</p>
       </motion.div>
 

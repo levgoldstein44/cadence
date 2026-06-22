@@ -1,14 +1,17 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { addMonths, addWeeks, format } from "date-fns";
-import { Search, SlidersHorizontal, ChevronRight } from "lucide-react";
+import { Search, SlidersHorizontal, ChevronRight, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createClient } from "@/utils/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { resolveConnectionInsights } from "@/lib/connectionInsights";
+import { parseDepthMeta, type RelationshipDepthInput } from "@/lib/relationshipDepth";
+import { ConnectionDepthMeter } from "@/components/connection/ConnectionDepthMeter";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -33,6 +36,7 @@ export default function Connections() {
 
   useEffect(() => {
     if (!user) return;
+    const uid = user.id;
     const supabase = createClient();
     let cancelled = false;
 
@@ -41,8 +45,8 @@ export default function Connections() {
       setLoadError(null);
       const { data, error } = await supabase
         .from("connections")
-        .select("id,name,company,relationship_type,last_meeting_date,cadence,notes,created_at")
-        .eq("user_id", user.id)
+        .select("*")
+        .eq("user_id", uid)
         .order("created_at", { ascending: false });
 
       if (cancelled) return;
@@ -55,19 +59,67 @@ export default function Connections() {
       }
 
       setConnections(
-        (data ?? []).map((row) => {
-          const lastMeetingDate = new Date(row.last_meeting_date ?? row.created_at);
-          const nextFollowUpDate = computeNextFollowUpDate(lastMeetingDate, row.cadence ?? "quarterly");
+        (data ?? []).map((raw) => {
+          const row = raw as Record<string, unknown>;
+          let lastMeetingDate = new Date(
+            (row.last_meeting_date ?? row.created_at) as string | number | Date,
+          );
+          if (Number.isNaN(lastMeetingDate.getTime())) lastMeetingDate = new Date();
+          const nextFollowUpDate = computeNextFollowUpDate(
+            lastMeetingDate,
+            String(row.cadence ?? "quarterly"),
+          );
+          const relRaw = String(row.relationship_type ?? "colleague");
+          const relSafe = [
+            "mentor",
+            "peer",
+            "advisee",
+            "advisor",
+            "colleague",
+            "collaborator",
+          ].includes(relRaw)
+            ? relRaw
+            : "colleague";
+
+          const createdRaw = row.created_at ?? row.last_meeting_date;
+          const createdAt = new Date(String(createdRaw));
+          const createdSafe = Number.isNaN(createdAt.getTime()) ? lastMeetingDate : createdAt;
+
+          const depthMeta = parseDepthMeta(row.insights);
+
+          const relationshipDepthInput: RelationshipDepthInput = {
+            createdAt: createdSafe,
+            lastMeetingDate: lastMeetingDate,
+            notes: String(row.notes ?? ""),
+            linkedinUrl: row.linkedin_url != null ? String(row.linkedin_url) : null,
+            education: row.education != null ? String(row.education) : null,
+            relationshipType: relSafe,
+            chatLogCount: depthMeta.chatLogCount,
+            userBondRating: depthMeta.userBondRating,
+          };
+
+          const { depthLevel, depthTierLabel, objectiveDepthLevel, userBondRating } = resolveConnectionInsights(
+            String(row.id),
+            String(row.name ?? ""),
+            row.insights,
+            null,
+            String(row.notes ?? ""),
+            relationshipDepthInput,
+          );
           return {
             id: String(row.id),
-            name: row.name ?? "",
-            company: row.company ?? "",
+            name: String(row.name ?? ""),
+            company: String(row.company ?? ""),
             role: "",
-            relationshipType: row.relationship_type ?? "colleague",
+            relationshipType: relSafe,
             lastMeetingDate: lastMeetingDate.toISOString(),
             nextFollowUpDate: nextFollowUpDate.toISOString(),
+            depthLevel,
+            depthTierLabel,
+            objectiveDepthLevel,
+            userBondRating,
           };
-        })
+        }),
       );
       setLoading(false);
     }
@@ -109,7 +161,10 @@ export default function Connections() {
     >
       <motion.div variants={itemVariants} className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-serif font-semibold text-white tracking-tight">Connections</h1>
+          <h1 className="text-3xl font-serif font-semibold text-white tracking-tight flex items-center gap-3">
+            <Users className="w-8 h-8 text-primary shrink-0" aria-hidden />
+            Connections
+          </h1>
           <p className="text-white/60 mt-1">Manage and nurture your professional network.</p>
         </div>
       </motion.div>
@@ -175,6 +230,10 @@ type Connection = {
   relationshipType: string;
   lastMeetingDate: string;
   nextFollowUpDate: string;
+  depthLevel: number;
+  depthTierLabel: string;
+  objectiveDepthLevel: number;
+  userBondRating: number | null;
 };
 
 function computeNextFollowUpDate(lastMeetingDate: Date, cadence: string): Date {
@@ -228,7 +287,14 @@ function ConnectionListItem({ person }: { person: Connection }) {
           </div>
         </div>
         
-        <div className="flex items-center justify-between sm:justify-end gap-6 sm:w-auto mt-2 sm:mt-0 pt-3 sm:pt-0 border-t sm:border-t-0 border-border/30">
+        <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-6 sm:w-auto mt-2 sm:mt-0 pt-3 sm:pt-0 border-t sm:border-t-0 border-border/30">
+          <ConnectionDepthMeter
+            variant="compact"
+            depthLevel={person.depthLevel}
+            objectiveDepthLevel={person.objectiveDepthLevel}
+            userBondRating={person.userBondRating}
+            tierLabel={person.depthTierLabel}
+          />
           <div className="flex sm:flex-col gap-4 sm:gap-1 text-sm sm:text-right">
             <div className="flex flex-col sm:items-end">
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Last</span>

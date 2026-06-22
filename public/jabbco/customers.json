@@ -1,0 +1,81 @@
+{
+  "business": {
+    "name": "CD Jabbco",
+    "tagline": "car hauling equipment",
+    "phone": "(555) 482-0194",
+    "email": "dispatch@cdjabbco.com",
+    "website": "https://cdjabbco.com"
+  },
+  "customers": [
+    {
+      "id": "j1",
+      "name": "Rick Delgado",
+      "company": "Sunbelt Auto Group",
+      "role": "Transport Manager",
+      "phone": "(704) 555-0142",
+      "email": "rick.delgado@sunbeltauto.com",
+      "city": "Charlotte",
+      "state": "NC",
+      "accountType": "dealership",
+      "preferredEquipment": "9-car stinger",
+      "totalHaulsYtd": 47,
+      "notes": "Prefers Friday pickups. Needs enclosed option for exotics twice a month."
+    },
+    {
+      "id": "j2",
+      "name": "Angela Morris",
+      "company": "Capital City Motors Auction",
+      "role": "Logistics Coordinator",
+      "phone": "(202) 555-0198",
+      "email": "a.morris@capcityauction.com",
+      "city": "Washington",
+      "state": "DC",
+      "accountType": "auction",
+      "preferredEquipment": "7-car wedge",
+      "totalHaulsYtd": 112,
+      "notes": "High volume Tue/Thu. Invoice NET-15."
+    },
+    {
+      "id": "j3",
+      "name": "Tommy Nguyen",
+      "company": "FleetLine Rentals",
+      "role": "Fleet Director",
+      "phone": "(713) 555-0167",
+      "email": "t.nguyen@fleetlinerentals.com",
+      "city": "Houston",
+      "state": "TX",
+      "accountType": "fleet",
+      "preferredEquipment": "6-car rollback",
+      "totalHaulsYtd": 28,
+      "notes": "Overdue check-in — discussing Q3 contract renewal."
+    },
+    {
+      "id": "j4",
+      "name": "Sandra Cole",
+      "company": "Midwest Auto Brokers",
+      "role": "Owner",
+      "phone": "(317) 555-0133",
+      "email": "sandra@midwestautobrokers.com",
+      "city": "Indianapolis",
+      "state": "IN",
+      "accountType": "broker",
+      "preferredEquipment": "9-car stinger",
+      "totalHaulsYtd": 63,
+      "notes": "Refers west-coast dealers. Interested in GPS load tracking."
+    },
+    {
+      "id": "j5",
+      "name": "James Whitaker",
+      "company": "Premier Lexus of Nashville",
+      "role": "General Manager",
+      "phone": "(615) 555-0181",
+      "email": "jwhitaker@premierlexusnashville.com",
+      "city": "Nashville",
+      "state": "TN",
+      "accountType": "dealership",
+      "preferredEquipment": "enclosed 3-car",
+      "totalHaulsYtd": 19,
+      "notes": "Luxury inventory only. White-glove handling required."
+    }
+  ]
+}

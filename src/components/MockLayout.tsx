@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Users, PlusCircle, BookOpen, Hexagon, Settings } from "lucide-react";
+import { LayoutDashboard, Users, PlusCircle, BookOpen, Hexagon, Settings, TestTube } from "lucide-react";
 import { motion } from "framer-motion";
 
 interface LayoutProps {
@@ -16,6 +16,7 @@ export function MockLayout({ children }: LayoutProps) {
     { href: "/mock/add", label: "Log Chat", icon: PlusCircle },
     { href: "/mock/learn", label: "Learn", icon: BookOpen },
     { href: "/mock/settings", label: "Settings", icon: Settings },
+    { href: "/mock/test", label: "Test", icon: TestTube },
   ];
 
   return (

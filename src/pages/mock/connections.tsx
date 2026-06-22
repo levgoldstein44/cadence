@@ -1,13 +1,16 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { format } from "date-fns";
-import { Search, SlidersHorizontal, ChevronRight } from "lucide-react";
+import { format, subMonths } from "date-fns";
+import { Search, SlidersHorizontal, ChevronRight, Users } from "lucide-react";
 import { mockConnections, Connection } from "@/data/mockData";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { resolveConnectionInsights } from "@/lib/connectionInsights";
+import type { RelationshipDepthInput } from "@/lib/relationshipDepth";
+import { ConnectionDepthMeter } from "@/components/connection/ConnectionDepthMeter";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -47,7 +50,10 @@ export default function MockConnections() {
     <motion.div className="space-y-6" variants={containerVariants} initial="hidden" animate="visible">
       <motion.div variants={itemVariants} className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-serif font-semibold text-white tracking-tight">Connections</h1>
+          <h1 className="text-3xl font-serif font-semibold text-white tracking-tight flex items-center gap-3">
+            <Users className="w-8 h-8 text-primary shrink-0" aria-hidden />
+            Connections
+          </h1>
           <p className="text-white/60 mt-1">Manage and nurture your professional network.</p>
         </div>
       </motion.div>
@@ -98,8 +104,37 @@ export default function MockConnections() {
   );
 }
 
+function mockRelationshipDepthInput(c: Connection): RelationshipDepthInput {
+  const last = new Date(c.lastMeetingDate);
+  const earliest =
+    c.meetings.length > 0
+      ? new Date(Math.min(...c.meetings.map((m) => new Date(m.date).getTime())))
+      : subMonths(last, 2);
+  const notes =
+    [...c.meetings].map((m) => m.notes).join("\n\n").trim() || (c.relationshipNotes ?? "").trim();
+  return {
+    createdAt: earliest.getTime() <= last.getTime() ? earliest : subMonths(last, 2),
+    lastMeetingDate: last,
+    notes,
+    linkedinUrl: c.linkedinUrl,
+    education: c.education,
+    relationshipType: c.relationshipType,
+    chatLogCount: Math.max(1, c.meetings?.length ?? 1),
+    userBondRating: c.demoUserBondRating ?? null,
+  };
+}
+
 function ConnectionListItem({ person }: { person: Connection }) {
   const getInitials = (name: string) => name.split(" ").map((n) => n[0]).join("").toUpperCase();
+
+  const { depthLevel, depthTierLabel, objectiveDepthLevel, userBondRating } = resolveConnectionInsights(
+    person.id,
+    person.name,
+    undefined,
+    null,
+    person.meetings.map((m) => m.notes).join("\n\n"),
+    mockRelationshipDepthInput(person),
+  );
 
   const relationshipColors: Record<string, string> = {
     mentor: "bg-purple-100 text-purple-700 dark:bg-purple-500/10 dark:text-purple-400",
@@ -133,7 +168,14 @@ function ConnectionListItem({ person }: { person: Connection }) {
           </div>
         </div>
 
-        <div className="flex items-center justify-between sm:justify-end gap-6 sm:w-auto mt-2 sm:mt-0 pt-3 sm:pt-0 border-t sm:border-t-0 border-border/30">
+        <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-6 sm:w-auto mt-2 sm:mt-0 pt-3 sm:pt-0 border-t sm:border-t-0 border-border/30">
+          <ConnectionDepthMeter
+            variant="compact"
+            depthLevel={depthLevel}
+            objectiveDepthLevel={objectiveDepthLevel}
+            userBondRating={userBondRating}
+            tierLabel={depthTierLabel}
+          />
           <div className="flex sm:flex-col gap-4 sm:gap-1 text-sm sm:text-right">
             <div className="flex flex-col sm:items-end">
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Last</span>

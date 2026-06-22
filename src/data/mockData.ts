@@ -20,6 +20,12 @@ export interface Connection {
   lastMeetingDate: string;
   nextFollowUpDate: string;
   cadence: CadenceType;
+  /** Extra text scanned for birthdays / anniversaries on the pulse calendar (demo). */
+  relationshipNotes?: string;
+  linkedinUrl?: string;
+  education?: string;
+  /** Demo-only: optional “how close it feels” from a logged chat */
+  demoUserBondRating?: number;
   meetings: Meeting[];
 }
 
@@ -35,6 +41,11 @@ export const mockConnections: Connection[] = [
     lastMeetingDate: subDays(today, 45).toISOString(),
     nextFollowUpDate: subDays(today, 5).toISOString(), // Overdue
     cadence: "monthly",
+    relationshipNotes:
+      "Birthday April 18. Wedding anniversary June 7. Daughter Maya's birthday November 3.",
+    linkedinUrl: "https://www.linkedin.com/in/elena-rostova-demo",
+    education: "MBA, Stanford Graduate School of Business · BS Economics, Yale",
+    demoUserBondRating: 8,
     meetings: [
       {
         id: "m1",
@@ -59,6 +70,7 @@ export const mockConnections: Connection[] = [
     lastMeetingDate: subDays(today, 12).toISOString(),
     nextFollowUpDate: addDays(today, 15).toISOString(), // Upcoming
     cadence: "monthly",
+    relationshipNotes: "Partner anniversary — remember 9/14 each year.",
     meetings: [
       {
         id: "m3",
